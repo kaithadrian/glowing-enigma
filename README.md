@@ -254,6 +254,65 @@ Invoke-RestMethod -Uri "http://localhost:8000/latest" -Headers $headers
 }
 ```
 
+## Run as a Service
+
+### Linux (systemd)
+
+1. Edit [speedtest-api.service](speedtest-api.service) and replace `YOUR_USER` and `/path/to/speedtest_net` with your username and project path.
+2. Install and start the service:
+
+```bash
+sudo cp speedtest-api.service /etc/systemd/system/speedtest-api.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now speedtest-api
+```
+
+Useful commands:
+
+```bash
+sudo systemctl status speedtest-api
+sudo journalctl -u speedtest-api -f
+sudo systemctl restart speedtest-api
+```
+
+### Windows (Task Scheduler — built-in)
+
+Run in an **Administrator** Command Prompt or PowerShell (replace `C:\path\to\speedtest_net` with your project path):
+
+```cmd
+schtasks /Create /TN "SpeedtestAPI" /SC ONSTART /RU SYSTEM /RL HIGHEST ^
+  /TR "cmd /c cd /d C:\path\to\speedtest_net && venv\Scripts\uvicorn.exe api:app --host 0.0.0.0 --port 8000"
+```
+
+Manage the task:
+
+```cmd
+schtasks /Run /TN "SpeedtestAPI"
+schtasks /End /TN "SpeedtestAPI"
+schtasks /Delete /TN "SpeedtestAPI" /F
+```
+
+### Windows (NSSM — Windows Service)
+
+Using [NSSM](https://nssm.cc/) in an **Administrator** PowerShell/CMD (replace `C:\path\to\speedtest_net` with your project path):
+
+```powershell
+nssm install SpeedtestAPI "C:\path\to\speedtest_net\venv\Scripts\uvicorn.exe" "api:app --host 0.0.0.0 --port 8000"
+nssm set SpeedtestAPI AppDirectory "C:\path\to\speedtest_net"
+nssm set SpeedtestAPI AppStdout "C:\path\to\speedtest_net\logs\service.log"
+nssm set SpeedtestAPI AppStderr "C:\path\to\speedtest_net\logs\service.log"
+nssm start SpeedtestAPI
+```
+
+Manage the service:
+
+```powershell
+nssm status SpeedtestAPI
+nssm restart SpeedtestAPI
+nssm stop SpeedtestAPI
+nssm remove SpeedtestAPI confirm
+```
+
 ## Notes
 
 - **One test at a time.** A lock queues overlapping triggers so concurrent speedtests do not skew each other's bandwidth numbers.
