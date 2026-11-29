@@ -5,3 +5,4 @@ logs/
 speedtest
 speedtest.exe
 .env
+credentials.json

@@ -148,26 +148,33 @@ Each run appends to `logs/YYYY-MM-DD.log` (next to the script, regardless of whe
 
 ## API
 
+*(Optional)* To require an API key, create `credentials.json` in the project folder (see `credentials.example.json`; `credentials.json` is gitignored):
+
+```json
+{
+  "api_key": "change-me"
+}
+```
+
+If `credentials.json` is present and `api_key` is non-empty, requests (except `/health`) must include the `X-API-Key` header.
+
 Start the server:
 
 **Linux:**
 
 ```bash
-export API_KEY="change-me"        # optional; if set, X-API-Key header is required
 ./venv/bin/uvicorn api:app --host 0.0.0.0 --port 8000
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-$env:API_KEY = "change-me"        # optional; if set, X-API-Key header is required
 .\venv\Scripts\uvicorn api:app --host 0.0.0.0 --port 8000
 ```
 
 **Windows (CMD):**
 
 ```cmd
-set API_KEY=change-me
 venv\Scripts\uvicorn api:app --host 0.0.0.0 --port 8000
 ```
 
@@ -253,7 +260,7 @@ Invoke-RestMethod -Uri "http://localhost:8000/latest" -Headers $headers
 - **Use a single uvicorn worker.** Jobs and the lock live in memory and are not shared across workers.
 - **Run time.** A full run can take several minutes. Worst case is about 3 x 120 seconds per unreachable server. Prefer polling over `wait=true`, since proxies and clients often time out sooner.
 - **Jobs are lost on restart.** Results remain in `logs/`.
-- **Security.** If the API is reachable beyond localhost, set `API_KEY` and put it behind a firewall or HTTPS reverse proxy. Anyone who can call `/run` can saturate your link.
+- **Security.** If the API is reachable beyond localhost, set `api_key` in `credentials.json` and put it behind a firewall or HTTPS reverse proxy. Anyone who can call `/run` can saturate your link.
 
 ## Troubleshooting
 
@@ -262,6 +269,6 @@ Invoke-RestMethod -Uri "http://localhost:8000/latest" -Headers $headers
 | `speedtest binary not found` | Install the Ookla CLI, put it beside the script, or set `SPEEDTEST_BIN`. |
 | Row shows `no data` | Run `./speedtest --server-id=<id> --accept-license --accept-gdpr` by hand. Verify the ID with `./speedtest --servers`. |
 | Values are blank but no error | The CLI output labels may differ from what the parser expects. Compare the manual output against `parse_speedtest()`. |
-| `401 Invalid or missing API key` | Send the `X-API-Key` header matching the `API_KEY` environment variable. |
+| `401 Invalid or missing API key` | Send the `X-API-Key` header matching `api_key` in `credentials.json`. |
 | Client times out on `wait=true` | Use `POST /run` and poll `/jobs/{id}` instead. |
 "# glowing-enigma" 

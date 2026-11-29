@@ -1,7 +1,9 @@
-import os
+import hmac
+import json
 import threading
 import uuid
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
@@ -10,7 +12,7 @@ import internet_check as ic
 
 app = FastAPI(title="Internet Speed Check API")
 
-API_KEY = os.environ.get("API_KEY")      # optional; if set, X-API-Key is required
+CREDENTIALS_FILE = Path(__file__).resolve().parent / "credentials.json"
 MAX_JOBS = 1
 
 jobs = {}                                # job_id -> job dict (in memory)
@@ -18,8 +20,20 @@ run_lock = threading.Lock()              # only one speedtest at a time
 latest_done = {"id": None}
 
 
+def load_api_key() -> Optional[str]:
+    """Load optional api_key from credentials.json next to this file."""
+    if not CREDENTIALS_FILE.is_file():
+        return None
+    data = json.loads(CREDENTIALS_FILE.read_text(encoding="utf-8"))
+    key = data.get("api_key")
+    return str(key) if key else None
+
+
+API_KEY = load_api_key()
+
+
 def require_key(x_api_key: Optional[str] = Header(default=None)):
-    if API_KEY and x_api_key != API_KEY:
+    if API_KEY and not hmac.compare_digest(x_api_key or "", API_KEY):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
 

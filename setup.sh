@@ -13,5 +13,4 @@ fi
 
 echo
 echo "Done. Start the API with:"
-echo "  export API_KEY='change-me'   # optional"
 echo "  ./venv/bin/uvicorn api:app --host 0.0.0.0 --port 8000"
